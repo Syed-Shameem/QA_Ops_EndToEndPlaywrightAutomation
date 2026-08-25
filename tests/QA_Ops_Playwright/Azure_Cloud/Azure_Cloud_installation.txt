@@ -1,0 +1,115 @@
+Azure Playwright Workspace — Summary
+1. Create an Azure Account
+Go to the official Azure website: azure.microsoft.com.
+Sign in or create a new Azure account.
+The lecture uses the Azure free/trial subscription for learning.
+A credit card may be requested during signup.
+Be aware of the subscription terms and deactivate/monitor services when finished practicing to avoid unexpected charges.
+2. Create a Playwright Workspace
+
+After logging into the Azure Portal:
+
+Select Create a resource.
+Search for Playwright Workspace.
+Select the Microsoft Playwright workspace service.
+Click Create.
+Select your Azure subscription.
+3. Configure the Workspace
+
+Provide the following:
+
+Subscription → Your Azure subscription.
+Resource Group → Create a new resource group or select an existing one.
+Workspace Name → Name for your Playwright workspace.
+Region → Select a suitable/nearby Azure region.
+Reporting → Enable reporting.
+Storage Account → Select an existing one or create one if required.
+
+Example structure:
+
+Azure Subscription
+│
+└── Resource Group: QA-Ops
+      │
+      └── Playwright Workspace: EndToEndAutomation
+4. Resource Group vs Workspace
+
+Think of the Resource Group as the parent and the Playwright Workspace as a child.
+
+Resource Group
+│
+├── Playwright Workspace 1
+├── Playwright Workspace 2
+└── Other Azure Resources
+
+The Resource Group allows common policies, permissions, and configuration to be managed at a higher level for the resources under it.
+
+The Playwright Workspace is where the Playwright-related test runs and reporting are managed.
+
+5. Review and Create
+
+After entering the configuration:
+
+Review + Create
+       ↓
+Deployment
+       ↓
+Playwright Workspace Created
+
+Deployment can take a few minutes.
+
+Once completed, you should have resources such as:
+
+Playwright Workspace
+Resource Group
+Storage Account
+6. Purpose of the Playwright Workspace
+
+The main goal is to move Playwright execution from your local machine to Azure cloud infrastructure.
+
+Instead of:
+
+Local PC
+   ↓
+Playwright Tests
+   ↓
+Local Browser
+   ↓
+Local Report
+
+the target architecture is:
+
+Local Playwright Project
+        ↓
+      Azure
+        ↓
+Playwright Cloud Execution
+        ↓
+Test Results
+        ↓
+Azure Playwright Dashboard
+
+This provides centralized visibility into test execution and reports.
+
+7. What We Will Do Next
+
+The next step is to connect the local Playwright project to the newly created Azure Playwright Workspace.
+
+The overall QA Ops flow will eventually be:
+
+GitHub
+   ↓
+GitHub Actions / CI-CD
+   ↓
+Playwright Tests
+   ↓
+Azure Playwright Workspace
+   ↓
+Cloud Test Execution
+   ↓
+Parallel / Scaled Execution
+   ↓
+Centralized Reports
+
+Key takeaway: In this step, we are only setting up the Azure Playwright Workspace and its supporting Resource 
+Group/Storage Account. The actual connection from your local Playwright framework to Azure comes in the next step.

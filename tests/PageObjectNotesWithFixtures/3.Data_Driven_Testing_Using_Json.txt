@@ -1,0 +1,86 @@
+3. DATA-DRIVEN TESTING USING JSON
+
+Purpose:
+Keep test data separate from test logic so the same test can run with multiple datasets.
+
+Example testData.json:
+
+[
+  {
+    "testCase": "User1",
+    "url": "https://rahulshettyacademy.com/client/#/auth/login",
+    "login": {
+      "email": "syed989@gmail.com",
+      "password": "Syed@007009"
+    },
+    "dashboard": {
+      "productName": "ZARA COAT 3"
+    },
+    "checkout": {
+      "cardNumber": "9098 7645 3219 0978",
+      "expiryMonth": "10",
+      "expiryYear": "26",
+      "cvv": "950",
+      "cardHolder": "Syed",
+      "searchCountry": "ind",
+      "country": "India"
+    },
+    "confirmation": {
+      "thankYouMessage": " Thankyou for the order. "
+    }
+  },
+  {
+    "testCase": "User2",
+    "url": "https://rahulshettyacademy.com/client/#/auth/login",
+    "login": {
+      "email": "user2@gmail.com",
+      "password": "Password123"
+    },
+    "dashboard": {
+      "productName": "ADIDAS ORIGINAL"
+    },
+    "checkout": {
+      "cardNumber": "1111 2222 3333 4444",
+      "expiryMonth": "11",
+      "expiryYear": "27",
+      "cvv": "123",
+      "cardHolder": "John",
+      "searchCountry": "egy",
+      "country": "Egypt"
+    },
+    "confirmation": {
+      "thankYouMessage": " Thankyou for the order. "
+    }
+  }
+]
+
+Because the JSON root is an array:
+const data = testData[0];
+
+Then access:
+data.login.email
+data.login.password
+data.dashboard.productName
+data.checkout.cardNumber
+data.checkout.country
+data.confirmation.thankYouMessage
+
+Example:
+await loginPage.validLogin(
+    data.login.email,
+    data.login.password
+);
+
+await dashboardPage.addProductToCart(
+    data.dashboard.productName
+);
+
+Benefits:
+- Test data is separate from automation logic.
+- Easy to change users, products, countries and other values.
+- Same automation flow can be reused with multiple datasets.
+- JSON can be combined with POManager or Playwright fixtures.
+
+Important:
+Page Objects contain reusable actions and locators.
+JSON contains test-specific values.

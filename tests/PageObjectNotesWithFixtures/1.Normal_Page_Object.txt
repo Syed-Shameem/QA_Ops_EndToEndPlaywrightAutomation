@@ -1,0 +1,52 @@
+1. NORMAL PAGE OBJECT MODEL (POM) WITH TEST
+
+Purpose:
+Separate locators and page actions from the actual test flow.
+
+The test receives Playwright's page and manually creates each Page Object.
+
+Example:
+test("End To End Automation", async ({ page }) => {
+    const loginPage = new LoginPage(page);
+    const dashboardPage = new DashboardPage(page);
+    const cartPage = new CartPage(page);
+
+    await loginPage.goTo();
+    await loginPage.validLogin(email, password);
+    await dashboardPage.addProductToCart(productName);
+    await dashboardPage.goToCart();
+    await cartPage.verifyProduct();
+});
+
+Page Object example:
+export class LoginPage {
+    private readonly page: Page;
+    private readonly username: Locator;
+    private readonly password: Locator;
+    private readonly signInButton: Locator;
+
+    constructor(page: Page) {
+        this.page = page;
+        this.username = page.locator("#userEmail");
+        this.password = page.locator("#userPassword");
+        this.signInButton = page.locator("#login");
+    }
+
+    async goTo() {
+        await this.page.goto("https://rahulshettyacademy.com/client/#/auth/login");
+    }
+
+    async validLogin(email: string, password: string) {
+        await this.username.fill(email);
+        await this.password.fill(password);
+        await this.signInButton.click();
+    }
+}
+
+Advantages:
+- Simple and easy to understand.
+- Good for learning POM.
+- Suitable for small frameworks.
+
+Disadvantage:
+- With many Page Objects, the test contains many "new PageObject(page)" statements.

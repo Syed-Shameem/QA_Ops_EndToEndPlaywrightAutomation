@@ -1,0 +1,20 @@
+{
+  "name": "playwright",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "regression": "npx playwright test tests/EndToEndAutomation/endToEndAutomationPOM.spec.ts --grep @regression --headed",
+    "endToEndWithFixtures": "npx playwright test tests/EndToEndAutomation/endToEndWithFixturesPOM.spec.ts --headed",
+    "CucumberRegression": "npx cucumber-js --tags @Regression --retry 1 --format html:cucumber-report.html"
+  },
+  "devDependencies": {
+    "@azure/identity": "^4.13.2",
+    "@azure/playwright": "^1.1.6",
+    "@cucumber/cucumber": "^13.2.1",
+    "@playwright/test": "1.61.1",
+    "@types/node": "^26.2.0",
+    "ts-node": "^10.9.2",
+    "tsx": "^4.23.12",
+    "typescript": "^7.0.2"
+  }
+}

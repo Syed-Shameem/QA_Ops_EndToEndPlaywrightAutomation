@@ -1,0 +1,216 @@
+PLAYWRIGHT WORKSPACES – CLOUD EXECUTION & REPORTING SUMMARY
+
+1.  PLAYWRIGHT SERVICE CONFIGURATION
+
+-   The local playwright.config.ts/js contains the main test settings.
+-   These settings include:
+    -   Test folder
+    -   Browser
+    -   Timeouts
+    -   Reporting
+    -   Screenshots
+    -   Video
+    -   Trace
+    -   Other Playwright options
+-   playwright.service.config.ts/js imports the local configuration and
+    reuses those settings.
+-   This avoids duplicating configuration.
+-   The main difference is that execution happens on Azure Playwright
+    Workspaces cloud servers instead of the local machine.
+
+2.  LOCAL CONFIGURATION VS SERVICE CONFIGURATION
+
+-   Local execution: npx playwright test –config=playwright.config.ts
+-   Cloud execution: npx playwright test
+    –config=playwright.service.config.ts
+-   The service configuration uses the same basic settings from the
+    local configuration.
+-   The tests are executed remotely in the cloud.
+
+3.  WORKERS / PARALLEL EXECUTION
+
+-   The –workers option controls how many tests can execute in parallel.
+-   Example: npx playwright test –config=playwright.service.config.ts
+    –workers=4
+-   With –workers=4, Playwright can run up to four tests in parallel.
+-   For a free account, use four workers as appropriate for the
+    available limit.
+-   When one test finishes, another test can start using the available
+    worker.
+
+4.  TEST SELECTION
+
+-   npx playwright test triggers tests according to the configuration.
+-   The configuration determines:
+    -   Where tests are located
+    -   Which test files are included
+-   Example: testDir: ‘./tests’
+-   JavaScript and TypeScript files can be handled using the appropriate
+    configuration.
+-   You can also use –grep to run only tests matching a tag or pattern.
+
+5.  CLOUD EXECUTION
+
+-   When the service configuration is used, the console shows: Running
+    tests using Playwright Workspaces.
+-   Execution is performed on cloud infrastructure rather than on the
+    local machine.
+-   Browser sessions are created in the cloud based on the worker count.
+-   For example, with four workers, multiple browser sessions can run
+    concurrently.
+
+6.  AZURE PLAYWRIGHT WORKSPACE
+
+-   After starting a cloud execution, open the Azure resource.
+-   Go to: Azure Portal -> Playwright Workspace -> Test runs
+-   Test runs appear in the Test runs section.
+-   The run may take some time to complete and for the duration/report
+    information to update.
+-   Refresh the page after a short period if the latest information is
+    not displayed immediately.
+
+7.  STORAGE ACCOUNT AND ARTIFACT UPLOAD
+
+-   Playwright Workspaces uploads test artifacts such as reports,
+    traces, screenshots, videos, and other execution data to the
+    configured storage.
+-   The storage account used for permissions must match the storage
+    account configured for the Playwright Workspace.
+-   If the wrong storage account is used, artifact upload can fail with
+    an authorization error.
+-   Example problem: User gives permissions for Storage Account A while
+    the workspace is configured to use Storage Account B.
+-   Solution: Grant the required permissions to the correct storage
+    account and rerun the test.
+
+8.  STORAGE PERMISSION ERROR
+
+-   A typical error can be: User is not authorized to perform this
+    operation.
+-   This usually indicates that the configured identity does not have
+    the required permissions on the storage account.
+-   Verify:
+    -   Correct storage account
+    -   Correct Azure resource
+    -   Correct identity
+    -   Required role assignment
+-   After correcting the storage account/permissions, rerun the tests.
+
+9.  SUCCESSFUL ARTIFACT UPLOAD
+
+-   After correcting the storage configuration, the console should show
+    a successful report/artifact upload.
+-   Example: Report upload status: success
+-   The test run can then be opened from Azure Playwright Workspaces.
+
+10. CLOUD TEST REPORT
+
+-   Azure Playwright Workspaces provides the complete test report in the
+    cloud.
+-   The report can show:
+    -   Passed tests
+    -   Failed tests
+    -   Execution duration
+    -   Screenshots
+    -   Logs
+    -   Traces
+    -   Videos
+    -   Other test artifacts
+-   The report can be shared with managers or other team members through
+    the Azure portal.
+
+11. DEBUGGING FAILED TESTS
+
+-   If some tests fail, open the failed test in the cloud report.
+-   Review:
+    -   Error message
+    -   Screenshot
+    -   Logs
+    -   Trace
+    -   Video, when available
+-   A trace provides detailed information about what happened during the
+    test.
+
+12. DOWNLOADING AND VIEWING TRACE
+
+-   If the cloud trace link does not open directly, download the trace
+    first.
+-   The trace is downloaded as a ZIP file.
+-   Open the trace using Playwright’s trace viewer.
+-   The trace can show:
+    -   Test steps
+    -   Locators
+    -   Browser actions
+    -   Console logs
+    -   Network activity
+    -   Screenshots
+    -   Video
+    -   Errors
+-   This makes debugging much easier.
+
+13. CONCURRENCY ISSUES
+
+-   Parallel execution can expose problems in the application or test
+    data.
+-   Example: Multiple tests use the same user/account at the same time.
+-   One test may create or book data while another test modifies or
+    deletes the same data.
+-   This can cause a small number of tests to fail even though the
+    framework itself is working correctly.
+-   Separate test data or users should be considered when tests need to
+    run concurrently.
+
+14. CI/CD WITH JENKINS
+
+-   The cloud execution command can be integrated with Jenkins.
+-   Instead of manually running the command from a local machine,
+    Jenkins can trigger it automatically.
+-   Example workflow: Jenkins -> Playwright service command -> Azure
+    Playwright Workspaces -> Cloud test execution -> Azure
+    report/storage
+-   Jenkins can schedule the execution, for example every morning at a
+    specified time.
+-   This removes the need for manual execution from the local machine.
+
+15. COMPLETE DEVOPS FLOW
+
+-   Developer/QA creates and maintains Playwright tests.
+-   Local Playwright configuration defines how tests should run.
+-   Service configuration reuses the local settings.
+-   Jenkins triggers the cloud execution.
+-   Azure Playwright Workspaces executes tests on cloud browsers.
+-   Multiple tests run in parallel using workers.
+-   Test artifacts are uploaded to the configured Azure storage.
+-   Azure provides the cloud test report.
+-   Teams can review failures, screenshots, logs, videos, and traces
+    from the Azure portal.
+
+16. KEY TAKEAWAY
+
+-   Test code and configuration can remain in the project.
+-   Execution does not have to happen on the local machine.
+-   Azure Playwright Workspaces handles cloud browser execution.
+-   Workers provide parallel execution.
+-   Azure storage stores test artifacts.
+-   Azure provides centralized test reporting.
+-   Jenkins can automate and schedule the execution.
+-   This creates an end-to-end cloud-based CI/CD testing workflow.
+
+IMPORTANT COMMAND EXAMPLES
+
+Local execution: npx playwright test –config=playwright.config.ts
+
+Cloud execution: npx playwright test
+–config=playwright.service.config.ts –workers=4
+
+Cloud execution with a tag: npx playwright test
+–config=playwright.service.config.ts –grep “@regression” –workers=4
+
+Open local HTML report: npx playwright show-report
+
+OVERALL FLOW
+
+Local Playwright Configuration | v Service Configuration | v Jenkins /
+Manual Trigger | v Azure Playwright Workspaces | v Cloud Browser
+Execution | v Parallel Workers | v Test Results + Screenshots + Logs +
+Traces + Videos | v Azure Storage | v Azure Cloud Test Report

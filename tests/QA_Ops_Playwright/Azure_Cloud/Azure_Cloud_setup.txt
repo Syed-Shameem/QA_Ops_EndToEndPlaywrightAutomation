@@ -1,0 +1,52 @@
+Azure QA Ops – Azure CLI and PowerShell Summary
+1.First install playwright service package using below command :
+npm init @azure/playwright@latest
+
+2. Azure CLI Login
+- Use `az login` to authenticate with Azure.
+- Select the required Azure account and subscription.
+- Verify the selected subscription with:
+  `az account show`
+
+3. Playwright Service URL in PowerShell
+- `export PLAYWRIGHT_SERVICE_URL=...` is Bash/Linux syntax.
+- In Windows PowerShell, use:
+  `$env:PLAYWRIGHT_SERVICE_URL="wss://eastus.api.playwright.microsoft.com/playwrightworkspaces/<workspace-id>/browsers"`
+- This sets the variable for the current PowerShell session.
+
+4. Bash vs PowerShell Line Continuation
+- Bash/Linux uses `\` for multiline commands.
+- PowerShell does NOT use `\`.
+- Use PowerShell's backtick (`) or, preferably, put the Azure CLI command on one line.
+
+5. Role Assignment Error
+The command failed because `\` was used as if the terminal were Bash. PowerShell interpreted `--assignee`, `--role`, and `--scope` incorrectly, producing errors such as:
+- Missing expression after unary operator '--'
+- Unexpected token 'assignee'
+
+6. Correct PowerShell Command
+Use the complete command on one line:
+
+az role assignment create --assignee "15b6916b-6f52-48eb-9095-1a342c2562f7" --role "Storage Blob Data Contributor" --scope "$(az storage account show --name pwstrgqaopsd977 --resource-group qa-ops --query id -o tsv)"
+
+Or use PowerShell backticks for multiple lines:
+
+az role assignment create `
+  --assignee "15b6916b-6f52-48eb-9095-1a342c2562f7" `
+  --role "Storage Blob Data Contributor" `
+  --scope "$(az storage account show --name pwstrgqaopsd977 --resource-group qa-ops --query id -o tsv)"
+
+7. Role Assignment Purpose
+- `Storage Blob Data Contributor` gives the specified identity permissions to work with blob data in the 
+Azure Storage account.
+- The scope is retrieved from the storage account dynamically.
+- Storage account: `pwstrgqaopsd977`
+- Resource group: `qa-ops`
+
+8. Key Lesson
+Always check which shell the command is written for:
+- Bash/Linux/macOS: `\` and `export`
+- Windows PowerShell: backtick (`) and `$env:VARIABLE="value"`
+- Windows CMD: different syntax
+
+Since you are using Windows PowerShell, convert Bash commands to PowerShell syntax before running them.

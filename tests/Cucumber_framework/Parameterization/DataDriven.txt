@@ -1,0 +1,235 @@
+Cucumber Parameterization — Summary + Our Approach
+1. Parameterization in Cucumber
+
+Parameterization means running the same scenario with multiple sets of test data.
+
+In Cucumber, the main keywords are:
+
+Scenario Outline
+Examples
+
+Instead of:
+
+Scenario: Login
+
+use:
+
+Scenario Outline: Login
+
+Then provide the test data under Examples:
+
+Examples:
+    | username | password |
+    | user1    | pass1    |
+    | user2    | pass2    |
+2. Using < > placeholders
+
+The values from Examples are passed into the steps using:
+
+<username>
+<password>
+
+Example:
+
+Scenario Outline: Login
+
+
+    Given the user logs into the application with "<username>" and "<password>"
+
+
+Examples:
+    | username | password |
+    | user1    | pass1    |
+    | user2    | pass2    |
+
+Cucumber automatically replaces the placeholders at runtime.
+
+So the first execution becomes:
+
+user1 + pass1
+
+and the second execution becomes:
+
+user2 + pass2
+
+Therefore, 2 rows = 2 scenario executions.
+
+3. Our Approach
+
+Initially, we had hardcoded test data:
+
+Given the user is logged into the Ecommerce application with "syed989@gmail.com" and "Syed@007009"
+
+Then we moved toward Cucumber parameterization:
+
+Scenario Outline: Placing the Order
+
+
+    Given the user is logged into the Ecommerce application with <username> and <password>
+    When the user adds <productName> to the Cart
+    Then <productName> should be displayed in the Cart
+
+
+Examples:
+    | username          | password    | productName       |
+    | syed989@gmail.com | Syed@007009 | ZARA COAT 3       |
+    | dean28@gmail.com  | Dean@891    | ADIDAS ORIGINAL   |
+
+This allows the same scenario to run for multiple users/products.
+
+4. Our JSON-based approach
+
+We then went one step further.
+
+Instead of putting all test data directly inside the Feature file, we created:
+
+endToEndTestData.json
+
+containing:
+
+[
+    {
+        "testCase": "User1",
+        "login": {
+            "email": "syed989@gmail.com",
+            "password": "Syed@007009"
+        },
+        "dashboard": {
+            "productName": "ZARA COAT 3"
+        }
+    },
+    {
+        "testCase": "User2",
+        "login": {
+            "email": "dean28@gmail.com",
+            "password": "Dean@891"
+        },
+        "dashboard": {
+            "productName": "ADIDAS ORIGINAL"
+        }
+    }
+]
+
+Our Feature file only needs to identify the test data:
+
+Scenario Outline: Placing the Order
+
+
+    Given the user is logged into the Ecommerce application with "<testCase>"
+    When the user adds product to the Cart
+    Then product should be displayed in the Cart
+
+
+Examples:
+    | testCase |
+    | User1    |
+    | User2    |
+5. How our JSON selection works
+
+We directly import the JSON:
+
+import testData from '../../testData/endToEndTestData.json';
+
+Then:
+
+const data = testData.find(
+    (item) => item.testCase === testCase
+);
+
+This searches the JSON for the matching testCase.
+
+For:
+
+testCase = User1
+
+it finds the User1 object.
+
+Then:
+
+this.data = data;
+
+stores the selected test data in Cucumber World.
+
+All subsequent steps can use:
+
+this.data.login.email
+this.data.login.password
+this.data.dashboard.productName
+this.data.checkout.cardNumber
+this.data.checkout.country
+this.data.confirmation.thankYouMessage
+Overall flow
+Feature File
+     │
+     │ User1 / User2
+     ↓
+Scenario Outline + Examples
+     │
+     ↓
+testCase
+     │
+     ↓
+testData.find()
+     │
+     ↓
+Matching JSON object
+     │
+     ↓
+this.data
+     │
+     ├── Login data
+     ├── Product data
+     ├── Checkout data
+     └── Confirmation data
+6. Why we chose this approach
+
+There are two valid approaches:
+
+Cucumber-only parameterization
+Scenario Outline
+       +
+Examples
+       ↓
+All data inside Feature file
+
+Good when the dataset is small and simple.
+
+Our approach
+Scenario Outline
+       +
+Examples
+       ↓
+testCase
+       ↓
+JSON
+       ↓
+Complete test data
+
+This is better for our Ecommerce scenario because we have many fields:
+
+Username
+Password
+Product
+Card number
+Expiry
+CVV
+Card holder
+Country
+Confirmation message
+
+Putting all of those into Examples would make the Feature file unnecessarily large.
+
+So we keep the Feature file business-readable and keep the detailed test data in JSON.
+
+7. Other Cucumber topics coming next
+
+The lecture also introduces the remaining major Cucumber topics:
+
+Topic	Purpose
+Parameterization	Run the same scenario with different data
+Parallel execution	Run scenarios simultaneously
+Reports	Generate execution reports
+Rerun failed tests	Execute only failed scenarios again
+
+We've now covered the parameterization part and adapted it to our framework using 
+Scenario Outline + Examples + JSON test data.

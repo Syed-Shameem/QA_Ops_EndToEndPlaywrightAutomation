@@ -1,0 +1,228 @@
+PLAYWRIGHT FIXTURES — PAGE OBJECT FIXTURE SUMMARY
+
+1. What is type PageFixtures?
+
+type PageFixtures = {
+    loginPage: LoginPage;
+    dashboardPage: DashboardPage;
+    cartPage: CartPage;
+    checkoutPage: CheckoutPage;
+    ordersPage: OrdersPage;
+    ordersHistoryPage: OrdersHistoryPage;
+};
+
+PageFixtures is a TypeScript type. It tells TypeScript what custom fixtures are available and 
+what type each fixture has.
+
+It is similar to an interface:
+
+type Employee = {
+    id: number;
+    name: string;
+};
+
+Similarly:
+
+type PageFixtures = {
+    loginPage: LoginPage;
+    dashboardPage: DashboardPage;
+};
+
+This means the fixture object has loginPage and dashboardPage properties, 
+whose types are LoginPage and DashboardPage.
+
+
+2. Why use <PageFixtures>?
+
+export const test = base.extend<PageFixtures>({
+});
+
+<PageFixtures> is a TypeScript Generic.
+
+It tells Playwright:
+"I am extending the default test object by adding the fixtures described in PageFixtures."
+
+Without it, Playwright knows built-in fixtures such as page, browser and context, but it does not know about custom fixtures such as loginPage and dashboardPage.
+
+After base.extend<PageFixtures>(), the custom test can receive:
+
+test("Demo", async ({ page, loginPage, dashboardPage }) => {
+});
+
+
+3. Why use { } after extend?
+
+The curly braces contain the definitions of the custom fixtures.
+
+Example:
+
+loginPage: async ({ page }, use) => {
+    await use(new LoginPage(page));
+}
+
+This defines how the loginPage fixture is created.
+
+
+4. What is loginPage:?
+
+loginPage is the fixture name/property.
+
+For example:
+
+const obj = {
+    name: "Syed",
+    age: 25
+};
+
+Here, name and age are properties.
+
+Similarly:
+
+loginPage: async (...) => {
+}
+
+defines a fixture/property called loginPage.
+
+The test can then receive it:
+
+test("Demo", async ({ loginPage }) => {
+});
+
+
+5. Why async ({ page }, use)?
+
+The fixture function receives two important things.
+
+First: { page }
+
+Playwright provides the built-in page fixture. You do not need to create the page yourself.
+
+Second: use
+
+use is a callback function that tells Playwright which object should be supplied to the test.
+
+Example:
+
+await use(new LoginPage(page));
+
+This means:
+- Create a LoginPage object using Playwright's page.
+- Give that LoginPage object to the test.
+
+
+6. What happens with await use(new LoginPage(page))?
+
+If LoginPage has:
+
+constructor(page: Page) {
+    this.page = page;
+}
+
+then new LoginPage(page) creates a LoginPage object.
+
+Then use(...) passes that object to the test.
+
+Flow:
+
+Test starts
+    ↓
+Playwright creates page
+    ↓
+loginPage fixture runs
+    ↓
+new LoginPage(page)
+    ↓
+await use(LoginPage Object)
+    ↓
+Test receives loginPage
+
+
+7. Why write loginPage: LoginPage inside PageFixtures?
+
+Because TypeScript needs to know the type of the fixture.
+
+With:
+
+loginPage: LoginPage;
+
+VS Code knows that loginPage is a LoginPage object and can provide IntelliSense/autocomplete 
+for its methods.
+
+For example:
+
+await loginPage.goTo();
+await loginPage.validLogin(...);
+
+
+8. Why not use loginPage: any?
+
+Using any removes type safety.
+
+For example:
+
+loginPage.xyzabc();
+
+If loginPage is typed as any, TypeScript may not catch the invalid method.
+
+With:
+
+loginPage: LoginPage;
+
+TypeScript can report:
+
+Property 'xyzabc' does not exist.
+
+Using the actual Page Object type therefore gives better type safety and IntelliSense.
+
+
+9. Complete flow
+
+type PageFixtures = {
+    loginPage: LoginPage;
+};
+
+        ↓
+
+base.extend<PageFixtures>({
+    loginPage: async ({ page }, use) => {
+        await use(new LoginPage(page));
+    }
+});
+
+        ↓
+
+new LoginPage(page)
+
+        ↓
+
+await use(...)
+
+        ↓
+
+test("Login", async ({ loginPage }) => {
+    await loginPage.goTo();
+    await loginPage.validLogin(...);
+});
+
+
+10. Simple analogy
+
+Think of a fixture as a factory:
+
+PageFixtures
+= the factory's catalog of products (what it can supply).
+
+base.extend<PageFixtures>({...})
+= configuring the factory.
+
+loginPage: async ({ page }, use) => { ... }
+= the machine that creates the LoginPage object.
+
+use(new LoginPage(page))
+= delivering the finished object to the test.
+
+test(..., async ({ loginPage }) => { ... })
+= the test receives and uses the object.
+
+Main benefit:
+The Page Object setup is done in the fixture, so individual tests stay cleaner and can directly use the required Page Objects.

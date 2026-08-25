@@ -1,0 +1,646 @@
+7. FEATURE-FILE DATA VS JSON TEST DATA
+--------------------------------------
+
+This was an important design point.
+
+Cucumber feature files should remain business-readable.
+
+Example:
+
+    Given the user is logged into the Ecommerce application with "syed989@gmail.com" and "Syed@007009"
+    When the user adds "ZARA COAT 3" to the Cart
+
+The values in quotes are passed directly into the step definition through {string}.
+
+Therefore:
+
+    await loginPage.validLogin(username, password);
+
+and:
+
+    await dashBoardPage.addProductToCart(productName);
+
+are correct when those values are intended to come from the feature file.
+
+Do not unnecessarily replace them with:
+
+    data.login.email
+    data.login.password
+    data.dashboard.productName
+
+if the feature file is already driving those values.
+
+
+8. WHAT SHOULD STAY IN JSON TEST DATA
+-------------------------------------
+
+Detailed or reusable technical test data can remain in JSON.
+
+For example:
+
+    checkout:
+      cardNumber
+      expiryMonth
+      expiryYear
+      cvv
+      cardHolder
+      searchCountry
+      country
+
+    confirmation:
+      thankYouMessage
+
+Then the step definition can use:
+
+    data.checkout.cardNumber
+    data.checkout.expiryMonth
+    data.checkout.expiryYear
+    data.checkout.cvv
+    data.checkout.cardHolder
+
+and:
+
+    data.checkout.searchCountry
+    data.checkout.country
+
+and:
+
+    data.confirmation.thankYouMessage
+
+This gives a useful separation:
+
+    Feature file
+        -> business-readable scenario inputs
+
+    JSON
+        -> detailed/reusable test data
+
+    Step definitions
+        -> glue between the feature and automation code
+
+
+9. YOUR JSON STRUCTURE
+----------------------
+
+Your JSON contains two test records:
+
+    [
+      {
+        "testCase": "User1",
+        "url": "...",
+        "login": {...},
+        "dashboard": {...},
+        "checkout": {...},
+        "confirmation": {...}
+      },
+      {
+        "testCase": "User2",
+        "url": "...",
+        "login": {...},
+        "dashboard": {...},
+        "checkout": {...},
+        "confirmation": {...}
+      }
+    ]
+
+Important discovery:
+
+    testData[0].testCase
+
+is NOT the complete test case object.
+
+It returns:
+
+    "User1"
+
+because "testCase" is a string.
+
+Therefore this is WRONG if you want the checkout object:
+
+    const data = testData[0]!.testCase;
+
+That makes data equal to "User1", which causes:
+
+    Property 'checkout' does not exist on type 'string'.
+
+The correct simple approach is:
+
+    import testData from './endToEndTestData.json';
+
+    export const data = testData[0]!;
+
+Now:
+
+    data.login.email
+    data.dashboard.productName
+    data.checkout.cardNumber
+    data.checkout.cvv
+    data.confirmation.thankYouMessage
+
+are valid.
+
+The ! tells TypeScript that the first array element is expected to exist.
+
+This is acceptable when the first test-data record is intentionally required, although a runtime validation is safer for a larger framework.
+
+
+10. TEST DATA MODULE
+--------------------
+
+Instead of loading the JSON directly in every step-definition file, a cleaner structure is to create TestData.ts:
+
+    import testData from './endToEndTestData.json';
+
+    export const data = testData[0]!;
+
+Then step definitions can use:
+
+    import { data } from '../../testData/TestData';
+
+This keeps JSON loading separate from the step definitions.
+
+For a larger framework, the test-data selection can eventually become dynamic instead of always using testData[0].
+
+
+11. CUCUMBER WORLD / 'this' OBJECT
+----------------------------------
+
+Cucumber provides a World object for each scenario.
+
+A scenario can be thought of as having its own World.
+
+Variables created only with const inside one step have local scope:
+
+    Given(... async function () {
+        const page = ...
+    });
+
+That page variable cannot be directly accessed by another step.
+
+Instead, values that need to be shared between steps can be stored on Cucumber's World object using:
+
+    this.someVariable
+
+For example:
+
+    this.poManager = new POManager(page);
+
+Then later:
+
+    const dashboardPage = this.poManager.getDashboardPage();
+
+The scope survives across steps in the same scenario.
+
+Similarly:
+
+    this.confirmationPage = this.poManager.getConfirmationPage();
+
+Then later:
+
+    this.orderID = await this.confirmationPage.getOrderID();
+
+And the final step can use:
+
+    this.orderID
+
+This avoids declaring framework objects as ordinary local variables and then losing them when the step ends.
+
+Important:
+Access shared objects through this:
+
+    this.poManager
+
+not:
+
+    poManager
+
+when the object was stored as:
+
+    this.poManager = ...
+
+
+12. WHY 'this.poManager' WAS USED
+---------------------------------
+
+Your step flow is:
+
+    Given
+      -> create browser/context/page
+      -> this.poManager = new POManager(page)
+      -> login
+
+    When
+      -> this.poManager.getDashboardPage()
+      -> add product
+      -> go to cart
+
+    Then
+      -> this.poManager.getCartPage()
+      -> verify product
+      -> go to checkout
+
+    When
+      -> this.poManager.getCheckoutPage()
+      -> enter payment details
+      -> place order
+
+    Then
+      -> this.confirmationPage = ...
+      -> verify confirmation
+
+    When
+      -> this.orderID = ...
+      -> go to order history
+
+    Then
+      -> search this.orderID
+      -> verify order
+
+This is the purpose of Cucumber World in this framework.
+
+
+13. PLAYWRIGHT IMPORT IN CUCUMBER
+--------------------------------
+
+A Cucumber step-definition file is not a Playwright Test spec.
+
+Therefore you do not use Playwright Test's:
+
+    test(...)
+
+as the test runner for the Cucumber scenario.
+
+Cucumber is the test runner.
+
+Playwright is being used for browser automation.
+
+You can import Chromium for browser creation:
+
+    import { chromium } from '@playwright/test';
+
+Then:
+
+    const browser = await chromium.launch({ headless: false });
+    const context = await browser.newContext();
+    const page = await context.newPage();
+
+Your POManager can then receive that page:
+
+    this.poManager = new POManager(page);
+
+This allowed you to keep your existing POManager/Page Object imports rather than changing every page.
+
+
+14. WHY THE EARLIER PAGE TYPE ERROR HAPPENED
+--------------------------------------------
+
+An earlier error said that a Page from one playwright-core installation was not assignable to a Page from another playwright-core installation.
+
+This happened because different Playwright package instances/types were involved.
+
+Since you did not want to change the POManager imports in every page, the approach was to keep the existing Page Object/POManager setup and create the page from the compatible Playwright package being used by the project.
+
+The key lesson:
+When TypeScript says two Page types are incompatible even though both are called Page, check whether multiple versions/copies of playwright-core are installed.
+
+
+15. HEADLESS VS HEADFUL
+-----------------------
+
+By default, Playwright commonly runs headless.
+
+For visible browser execution:
+
+    const browser = await chromium.launch({
+        headless: false
+    });
+
+This is useful while learning/debugging because you can see the browser.
+
+For CI/Jenkins execution, headless execution is generally preferred unless there is a specific reason to display the browser.
+
+
+16. CUCUMBER STEP TIMEOUT
+-------------------------
+
+Cucumber steps have a default timeout.
+
+If a step takes longer than the configured/default timeout, the step can fail.
+
+A login step may take longer because it includes:
+
+    browser startup
+    navigation
+    entering credentials
+    clicking login
+    waiting for the application
+
+A timeout can be increased when necessary.
+
+The important concept is:
+If a specific Cucumber step legitimately takes longer than the default timeout, configure a suitable timeout rather than allowing the step to fail prematurely.
+
+
+17. BROWSER LIFECYCLE
+---------------------
+
+Creating the browser in the Given step can work while learning:
+
+    const browser = await chromium.launch({ headless: false });
+    const context = await browser.newContext();
+    const page = await context.newPage();
+
+However, a more maintainable Cucumber framework normally manages browser/context lifecycle through Cucumber hooks such as Before and After.
+
+The After hook should close resources when appropriate.
+
+The main lesson:
+Step definitions should focus on scenario behavior; framework setup/cleanup is better centralized in hooks.
+
+
+18. CUCUMBER VS MOCHA / PLAYWRIGHT TEST RUNNER
+---------------------------------------------
+
+Do not mix test-runner responsibilities unnecessarily.
+
+When using Cucumber as the test framework:
+
+    Cucumber
+       -> runs the scenarios
+       -> manages Given/When/Then
+       -> manages the World
+
+    Playwright
+       -> controls the browser
+
+You should not continue relying on a separate Mocha/Playwright Test runner mechanism to supply the Cucumber scenario data.
+
+The feature file can directly provide:
+
+    username
+    password
+    productName
+
+through {string} parameters.
+
+This was different from the earlier Playwright/Mocha-style setup where JSON data was read through the test framework.
+
+
+19. TEST DATA STRATEGY FOR YOUR CURRENT PROJECT
+-----------------------------------------------
+
+Recommended separation:
+
+    Ecommerce.feature
+        -> readable business inputs
+        -> username/password/product where they are part of the scenario
+
+    endToEndTestData.json
+        -> detailed checkout information
+        -> confirmation text
+        -> reusable technical test data
+
+    TestData.ts
+        -> loads/exports the selected JSON test-data object
+
+    steps.ts
+        -> receives feature-file parameters
+        -> accesses external test data when required
+        -> calls Page Objects
+
+    POManager.ts
+        -> creates Page Object instances
+
+    Page Objects
+        -> contain UI automation implementation
+
+    Cucumber hooks
+        -> browser/context setup and cleanup
+
+
+20. COMMON ERRORS WE SAW AND WHAT THEY MEAN
+-------------------------------------------
+
+ERROR:
+
+    ReferenceError: JavaScript is not defined
+
+Cause:
+The cucumber.js file contained invalid/plain text such as "JavaScript" rather than valid JavaScript configuration.
+
+Fix:
+Use valid module.exports configuration.
+
+------------------------------------------------
+
+ERROR:
+
+    UUUUUUU
+    7 steps (7 undefined)
+
+Cause:
+Cucumber found the feature but did not load the TypeScript step definitions.
+
+Fix:
+Configure:
+
+    requireModule: ['tsx/cjs']
+
+    require: [
+        'src/step_definitions/**/*.ts'
+    ]
+
+and install tsx.
+
+------------------------------------------------
+
+ERROR:
+
+    0 scenarios
+    0 steps
+
+Cause:
+Cucumber did not discover the feature path when running without a CLI feature path.
+
+Fix:
+Configure:
+
+    paths: [
+        'src/features/**/*.feature'
+    ]
+
+or run the specific feature:
+
+    npx cucumber-js src/features/Ecommerce.feature
+
+------------------------------------------------
+
+ERROR:
+
+    Cannot find module 'tsx/cjs'
+
+Cause:
+tsx was not installed.
+
+Fix:
+
+    npm install --save-dev tsx
+
+------------------------------------------------
+
+ERROR:
+
+    Property 'checkout' does not exist on type 'string'
+
+Cause:
+This was used:
+
+    const data = testData[0]!.testCase;
+
+But testCase is:
+
+    "User1"
+
+So data became a string.
+
+Fix:
+
+    const data = testData[0]!;
+
+------------------------------------------------
+
+ERROR:
+
+    Object is possibly 'undefined'
+
+Cause:
+TypeScript cannot guarantee that testData[0] exists.
+
+Simple fix when the first record is intentionally required:
+
+    const data = testData[0]!;
+
+Safer approach:
+
+    if (!testData.length) {
+        throw new Error('Test data is empty');
+    }
+
+    const data = testData[0];
+
+
+21. FINAL REAL-WORLD STRUCTURE
+------------------------------
+
+A clean direction for the current project is:
+
+    EndToEndPlaywrightAutomation/
+    |
+    +-- src/
+    |   +-- features/
+    |   |   +-- Ecommerce.feature
+    |   |
+    |   +-- step_definitions/
+    |       +-- steps.ts
+    |
+    +-- pageObjects/
+    |   +-- LoginPage.ts
+    |   +-- DashboardPage.ts
+    |   +-- CartPage.ts
+    |   +-- CheckoutPage.ts
+    |   +-- ConfirmationPage.ts
+    |   +-- OrdersHistoryPage.ts
+    |   +-- POManager.ts
+    |
+    +-- testData/
+    |   +-- endToEndTestData.json
+    |   +-- TestData.ts
+    |
+    +-- cucumber.js
+    +-- package.json
+    +-- tsconfig.json
+
+
+22. IMPORTANT COMMANDS TO REMEMBER
+-----------------------------------
+
+Create/install Cucumber:
+
+    npm install --save-dev @cucumber/cucumber
+
+Install TypeScript runtime support for Cucumber:
+
+    npm install --save-dev tsx
+
+Install Playwright Test package if required:
+
+    npm install --save-dev @playwright/test
+
+Install Chromium:
+
+    npx playwright install chromium
+
+Run all configured Cucumber features:
+
+    npx cucumber-js
+
+Run one feature:
+
+    npx cucumber-js src/features/Ecommerce.feature
+
+By default our cucumber will not get exit it will keep on running either we manually need to give ctrl+c 
+to exit the execution or you can use --exit along with our run command like below 
+   npx cucumber-js --exit    
+
+
+23. QUICK MENTAL MODEL
+---------------------
+
+Remember Cucumber execution like this:
+
+    .feature
+       |
+       | matches
+       v
+    Given / When / Then
+       |
+       | implemented by
+       v
+    steps.ts
+       |
+       | uses
+       +------------------+
+       |                  |
+       v                  v
+    test data          POManager
+       |                  |
+       |                  v
+       |             Page Objects
+       |                  |
+       +---------> Playwright
+                          |
+                          v
+                       Browser
+
+
+KEY TAKEAWAYS
+-------------
+
+1. Cucumber feature files describe behavior in Gherkin.
+2. Step definitions implement Given/When/Then in TypeScript.
+3. Run the feature, not the step-definition .ts file.
+4. Cucumber needs configuration to load TypeScript steps.
+5. tsx provides the TypeScript runtime support used by the configuration.
+6. {string} captures values passed from the feature file.
+7. Feature-file values should be used directly through step arguments.
+8. Keep detailed/reusable test data in JSON when appropriate.
+9. Do not use testData[0].testCase when testCase is only "User1"/"User2".
+10. Use testData[0]! when the entire first test record is required.
+11. Cucumber World lets steps share objects using this.variable.
+12. Use this.poManager, this.confirmationPage and this.orderID when sharing state between steps.
+13. Cucumber is the test runner; Playwright handles browser automation.
+14. Avoid mixing Mocha/Playwright Test runner logic into a Cucumber scenario.
+15. Browser setup/cleanup is better moved to Cucumber hooks as the framework matures.
+16. headless: false is useful for visible local debugging; headless is normally better for CI.
+17. Keep feature files readable and avoid putting unnecessary technical details into them.
+18. A clean framework separates Feature -> Steps -> Test Data/POManager -> Page Objects -> Playwright.

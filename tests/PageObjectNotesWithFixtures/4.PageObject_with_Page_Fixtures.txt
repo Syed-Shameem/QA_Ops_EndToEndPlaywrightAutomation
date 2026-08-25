@@ -1,0 +1,117 @@
+4. PAGE OBJECTS WITH PLAYWRIGHT PAGE FIXTURES
+
+Purpose:
+Use Playwright custom fixtures to automatically create Page Object instances for tests.
+
+Fixture file:
+
+import { test as base } from "@playwright/test";
+
+type PageFixtures = {
+    loginPage: LoginPage;
+    dashboardPage: DashboardPage;
+    cartPage: CartPage;
+    checkoutPage: CheckoutPage;
+    ordersPage: OrdersPage;
+    ordersHistoryPage: OrdersHistoryPage;
+};
+
+export const test = base.extend<PageFixtures>({
+    loginPage: async ({ page }, use) => {
+        await use(new LoginPage(page));
+    },
+
+    dashboardPage: async ({ page }, use) => {
+        await use(new DashboardPage(page));
+    },
+
+    cartPage: async ({ page }, use) => {
+        await use(new CartPage(page));
+    },
+
+    checkoutPage: async ({ page }, use) => {
+        await use(new CheckoutPage(page));
+    },
+
+    ordersPage: async ({ page }, use) => {
+        await use(new OrdersPage(page));
+    },
+
+    ordersHistoryPage: async ({ page }, use) => {
+        await use(new OrdersHistoryPage(page));
+    }
+});
+
+export { expect } from "@playwright/test";
+
+Test:
+import { test, expect } from "../fixtures/pageFixtures";
+
+test("End To End Automation", async ({
+    loginPage,
+    dashboardPage,
+    cartPage,
+    checkoutPage,
+    ordersPage,
+    ordersHistoryPage
+}) => {
+
+    await loginPage.goTo();
+    await loginPage.validLogin(email, password);
+
+    await dashboardPage.addProductToCart(productName);
+    await dashboardPage.goToCart();
+
+    await cartPage.verifyProduct();
+    await cartPage.goToCheckout();
+
+    // Continue checkout, order and order-history actions...
+});
+
+Important:
+The test does NOT manually create Page Objects.
+
+Without fixture:
+const loginPage = new LoginPage(page);
+
+With fixture:
+async ({ loginPage }) => {
+    await loginPage.goTo();
+}
+
+The fixture receives Playwright's built-in page internally:
+loginPage: async ({ page }, use) => {
+    await use(new LoginPage(page));
+}
+
+Key concepts:
+- type PageFixtures describes the custom fixture types.
+- base.extend<PageFixtures> adds those fixtures to Playwright's test.
+- loginPage is the fixture name.
+- new LoginPage(page) creates the Page Object.
+- use(...) makes the Page Object available to the test.
+
+Benefits:
+- Very clean tests.
+- No repeated Page Object creation.
+- No POManager is required for these Page Objects.
+- Scales well for larger Playwright projects.
+
+Overall progression:
+
+1. Normal POM
+   Test -> creates Page Objects
+
+2. POM + POManager
+   Test -> POManager -> creates Page Objects
+
+3. POM + JSON Data
+   Test/Page Objects -> use external test data
+
+4. POM + Playwright Fixtures
+   Test -> requests Page Object fixtures
+   Fixture -> creates Page Objects using Playwright's page
+
+JSON data and fixtures solve different problems and can be combined:
+Fixtures manage reusable test dependencies/Page Objects.
+JSON manages test data.

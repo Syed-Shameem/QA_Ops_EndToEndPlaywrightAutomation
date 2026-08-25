@@ -1,0 +1,610 @@
+JENKINS + PLAYWRIGHT - PRACTICAL SUMMARY
+
+1. WHAT IS JENKINS?
+
+Jenkins is a CI/CD automation tool used to automatically execute tasks such as:
+- Getting code from Git
+- Installing dependencies
+- Running automated tests
+- Generating reports
+- Scheduling tests
+- Triggering tests based on code changes
+
+For Playwright, Jenkins can automatically execute test scripts instead of manually running:
+npm run regression
+
+
+2. INSTALLING AND STARTING JENKINS LOCALLY
+
+Jenkins can be downloaded as a .war file.
+
+After installing Java and downloading Jenkins, start Jenkins from Command Prompt:
+
+java -jar jenkins.war
+
+You can specify a different port:
+
+java -jar jenkins.war --httpPort=9090
+
+Then open:
+
+http://localhost:9090
+
+Jenkins runs on your local machine/server.
+
+In companies, Jenkins is normally installed on a dedicated server or Jenkins agent rather than on a developer's personal machine.
+
+
+3. CREATING A JENKINS JOB
+
+You can create a job using:
+
+New Item -> Freestyle project
+
+For example:
+
+Playwright End To End Automation project
+
+Jenkins needs to know where the project/code is located.
+
+YOUR CURRENT SETUP:
+C:\Users\ADMIN\EndToEndPlaywrightAutomation
+
+In companies, the project is usually stored in Git:
+
+GitHub / GitLab / Bitbucket
+          |
+          v
+       Jenkins
+          |
+          v
+   Jenkins workspace
+          |
+          v
+   Playwright tests
+
+Jenkins checks out the code automatically.
+
+
+4. BUILD STEPS
+
+For Windows:
+Build Steps -> Execute Windows batch command
+
+For Linux/macOS:
+Build Steps -> Execute shell
+
+Since the current setup is Windows, use:
+Execute Windows batch command
+
+
+5. ORIGINAL SIMPLE JENKINS COMMAND
+
+Initially:
+
+npm run regression
+
+This executes the regression script from package.json.
+
+So:
+
+npm run regression
+    |
+    v
+package.json
+    |
+    v
+regression script
+    |
+    v
+Playwright
+    |
+    v
+Tests
+
+
+6. PLAYWRIGHT BROWSER PROBLEM
+
+The first Jenkins execution failed because Playwright's Chromium executable was missing from the Jenkins SYSTEM user's environment.
+
+The important point was:
+
+Running as SYSTEM
+
+The normal Windows user and Jenkins SYSTEM account can have different environments.
+
+Therefore Chromium was installed for the Jenkins environment using:
+
+call npx playwright install chromium
+
+This is mainly a one-time environment setup.
+
+After Chromium is installed successfully, it normally does not need to be installed on every build, as long as the Jenkins environment retains it and the required Playwright browser revision has not changed.
+
+
+7. WHY WE USE CALL
+
+The Jenkins job is using a Windows batch command.
+
+We changed:
+
+npm ci
+
+to:
+
+call npm ci
+
+And:
+
+npm run regression
+
+to:
+
+call npm run regression
+
+The call command tells the Windows batch script to execute the command and then return to the batch file so the next command can continue.
+
+Examples:
+
+call npm ci
+call npx playwright install chromium
+call npm run regression
+
+
+8. WHAT IS npm ci?
+
+npm ci means Clean Install.
+
+It installs project dependencies based on package-lock.json.
+
+It is commonly used in CI/CD environments such as Jenkins because it provides a clean and predictable dependency installation.
+
+Flow:
+
+package-lock.json
+       |
+       v
+     npm ci
+       |
+       v
+   node_modules
+       |
+       v
+Required npm packages
+
+IMPORTANT:
+npm ci installs Node.js dependencies.
+
+It does NOT install the Chromium browser.
+
+Playwright Chromium is installed separately using:
+
+call npx playwright install chromium
+
+
+9. BASIC JENKINS SETUP
+
+The initial setup was:
+
+call npm ci
+call npx playwright install chromium
+call npm run regression
+
+Meaning:
+
+1. Install dependencies
+2. Make Chromium available
+3. Run regression tests
+
+After Chromium has already been installed successfully, normal builds can use:
+
+call npm ci
+call npm run regression
+
+You normally do not need the Chromium installation command on every build if the Jenkins environment retains the browser and the required browser revision has not changed.
+
+
+10. PARAMETERIZED JENKINS BUILD
+
+Instead of creating separate Jenkins jobs for every test suite, Jenkins can use parameters.
+
+The parameter created in the project is:
+
+Name:
+Script
+
+Choices:
+regression
+endToEndWithFixtures
+
+Jenkins then provides:
+
+Build with Parameters
+
+Script:
+[ regression / endToEndWithFixtures ]
+
+
+11. HOW THE PARAMETER WORKS
+
+The Jenkins parameter is called:
+
+Script
+
+Because this is a Windows batch command, the selected value is accessed using:
+
+%Script%
+
+Therefore use:
+
+call npm run %Script%
+
+If the user selects:
+
+Script = regression
+
+Jenkins effectively executes:
+
+call npm run regression
+
+If the user selects:
+
+Script = endToEndWithFixtures
+
+Jenkins effectively executes:
+
+call npm run endToEndWithFixtures
+
+DO NOT use:
+
+call npm run Script
+
+That would literally try to run an npm script named "Script".
+
+
+12. CURRENT RECOMMENDED JENKINS COMMAND
+
+For the parameterized project, use:
+
+call npm ci
+call npm run %Script%
+
+Flow:
+
+Build with Parameters
+        |
+        v
+Select Script
+        |
+        +--> regression
+        |
+        +--> endToEndWithFixtures
+        |
+        v
+call npm ci
+        |
+        v
+call npm run %Script%
+        |
+        v
+Playwright
+        |
+        v
+Selected test suite
+
+
+13. WHY PARAMETERIZATION IS USEFUL IN COMPANIES
+
+Instead of creating multiple Jenkins jobs:
+
+Jenkins Job 1 -> Smoke
+Jenkins Job 2 -> Regression
+Jenkins Job 3 -> API
+Jenkins Job 4 -> End-to-End
+
+one Jenkins job can sometimes provide parameters:
+
+Test Suite:
+- Smoke
+- Regression
+- API
+- End-to-End
+
+The selected value determines which npm script runs.
+
+Other real-world parameters can include:
+
+Environment:
+- QA
+- UAT
+
+Browser:
+- Chromium
+- Firefox
+- WebKit
+
+Region:
+- US
+- India
+- UK
+
+
+14. POLL SCM
+
+Poll SCM means Jenkins periodically checks the source-control repository for changes.
+
+Example:
+
+Developer
+   |
+   v
+git push
+   |
+   v
+GitHub
+   ^
+   |
+Jenkins checks periodically
+   |
+   v
+Changes detected
+   |
+   v
+Build
+
+Example Poll SCM schedule:
+
+H/5 * * * *
+
+This means Jenkins checks approximately every 5 minutes.
+
+Poll SCM asks:
+"Has the source code changed?"
+
+
+15. WEBHOOK
+
+A modern alternative to Poll SCM is a Git webhook.
+
+Flow:
+
+Developer
+   |
+   v
+git push
+   |
+   v
+GitHub
+   |
+   v
+Webhook
+   |
+   v
+Jenkins
+   |
+   v
+Build
+
+Instead of Jenkins repeatedly asking Git whether something changed, Git tells Jenkins immediately.
+
+
+16. CRON / BUILD PERIODICALLY
+
+Companies also schedule automated tests.
+
+Example:
+
+Every night at 11 PM
+        |
+        v
+Jenkins
+        |
+        v
+Full regression
+        |
+        v
+Playwright
+        |
+        v
+Report
+
+This is useful for nightly regression testing.
+
+Do not confuse:
+
+Parameterized Build:
+User chooses what to run.
+
+Poll SCM:
+Jenkins checks whether source code changed.
+
+Webhook:
+Git tells Jenkins that code changed.
+
+Build Periodically / Cron:
+Run tests at a scheduled time.
+
+
+17. REAL-WORLD PLAYWRIGHT + JENKINS FLOW
+
+A simplified company setup:
+
+Developer
+    |
+    v
+Git push
+    |
+    v
+GitHub / GitLab
+    |
+    v
+Webhook
+    |
+    v
+Jenkins
+    |
+    v
+Checkout code
+    |
+    v
+npm ci
+    |
+    v
+Playwright environment/browser available
+    |
+    v
+Run tests
+    |
+    v
+Generate Playwright / Allure report
+    |
+    v
+Publish report
+    |
+    v
+Notify team
+
+Manual execution can also be:
+
+Jenkins
+   |
+   v
+Build with Parameters
+   |
+   v
+Environment = QA
+TestSuite = Regression
+   |
+   v
+Build
+
+
+18. WHAT WE CHANGED IN THE PROJECT
+
+Initially:
+
+npm run regression
+
+Then we fixed the Jenkins Playwright browser problem by using:
+
+call npx playwright install chromium
+
+We added clean dependency installation:
+
+call npm ci
+
+We added "call" because this is a Windows batch command:
+
+call npm ci
+call npm run regression
+
+Then we added Jenkins parameterization.
+
+Parameter:
+
+Script
+
+Choices:
+
+regression
+endToEndWithFixtures
+
+Final parameterized command:
+
+call npm ci
+call npm run %Script%
+
+One-time browser setup:
+
+call npx playwright install chromium
+
+
+19. QUICK REFERENCE
+
+npm ci
+    -> Installs project Node.js dependencies from package-lock.json.
+
+npx playwright install chromium
+    -> Installs Playwright's Chromium browser.
+
+npm run regression
+    -> Runs the regression npm script from package.json.
+
+call
+    -> Runs the command and returns to the Windows batch script.
+
+%Script%
+    -> Jenkins Windows parameter value.
+
+call npm run %Script%
+    -> Dynamically runs whichever npm script the user selected.
+
+
+20. FINAL JENKINS COMMAND FOR THE CURRENT PROJECT
+
+Use:
+
+call npm ci
+call npm run %Script%
+
+Jenkins parameter:
+
+Name:
+Script
+
+Choices:
+regression
+endToEndWithFixtures
+
+Chromium installation:
+
+call npx playwright install chromium
+
+Use the Chromium installation when setting up the Jenkins environment or when the Playwright browser revision needs to be installed/updated. It does not normally need to run on every build when the Jenkins environment is persistent.
+
+
+21. IMPORTANT COMPANY PERSPECTIVE
+
+For learning/local Jenkins:
+- Local project folder can be used.
+- Freestyle project is fine.
+- Execute Windows batch command is fine.
+- Parameters can be used.
+
+In companies:
+- Code is normally stored in Git.
+- Jenkins checks out the code.
+- Jenkins agents execute the tests.
+- npm ci is commonly used to install dependencies.
+- Playwright tests are executed from Jenkins.
+- Jenkinsfile/Pipeline is commonly used for maintainable CI configuration.
+- Webhooks are commonly used for code-change triggers.
+- Cron/build schedules are used for nightly or scheduled regression.
+- Parameters are used when testers need to choose environment, browser, suite, etc.
+- Playwright/Allure reports can be published after execution.
+- Notifications can be sent to the team.
+
+KEY FLOW TO REMEMBER:
+
+Git
+  |
+  v
+Jenkins
+  |
+  v
+Checkout
+  |
+  v
+npm ci
+  |
+  v
+Playwright
+  |
+  v
+npm run %Script%
+  |
+  v
+Test execution
+  |
+  v
+Report

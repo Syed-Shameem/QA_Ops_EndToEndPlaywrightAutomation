@@ -1,0 +1,126 @@
+Cucumber Hooks — Summary
+Hooks are used for test setup and teardown.
+They help separate common setup/cleanup logic from actual step definitions.
+Main Cucumber Hooks
+
+Before
+
+Runs before every scenario.
+Commonly used for:
+Launching the browser
+Creating context/page
+Creating POManager
+Common test-data setup
+
+After
+
+Runs after every scenario.
+Used for cleanup or teardown activities.
+
+BeforeAll
+
+Runs once before all scenarios.
+
+AfterAll
+
+Runs once after all scenarios.
+Before vs BeforeAll
+
+If there are 5 scenarios:
+
+Before     → runs 5 times
+BeforeAll  → runs 1 time
+BeforeStep
+
+Runs before every individual step.
+
+For example, if a scenario has 7 steps:
+
+BeforeStep
+Given
+BeforeStep
+When
+BeforeStep
+Then
+...
+
+It runs once before each step.
+
+AfterStep
+
+Runs after every individual step.
+
+It is particularly useful for capturing screenshots when a step fails.
+
+Example:
+
+AfterStep(async function ({ result }) {
+
+
+    if (result.status === Status.FAILED) {
+        await this.page.screenshot({
+            path: 'screenshot1.png'
+        });
+    }
+});
+
+The result.status tells us whether the step passed or failed.
+
+Imports
+
+The hooks are imported from Cucumber:
+
+import {
+    Before,
+    After,
+    BeforeStep,
+    AfterStep,
+    Status
+} from '@cucumber/cucumber';
+Playwright + Cucumber
+
+Browser/page initialization can be moved into the Before hook:
+
+Before(async function () {
+
+
+    this.browser = await chromium.launch();
+
+
+    this.context = await this.browser.newContext();
+
+
+    this.page = await this.context.newPage();
+
+
+    this.poManager = new POManager(this.page);
+});
+
+Then step definitions can simply use:
+
+this.poManager
+this.page
+
+instead of repeatedly creating the browser and page.
+
+Main Benefit
+
+Hooks keep the framework clean by separating:
+
+Hooks
+  ↓
+Setup / Teardown / Screenshots
+
+
+Step Definitions
+  ↓
+Actual test actions
+
+
+Page Objects
+  ↓
+UI interactions
+
+Key takeaway:
+Before and After handle scenario-level setup/cleanup, while BeforeStep and AfterStep handle individual 
+step-level actions, with AfterStep being especially useful for failure screenshots.

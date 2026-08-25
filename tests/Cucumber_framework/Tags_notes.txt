@@ -1,0 +1,187 @@
+Cucumber Tags — Summary
+1. What are tags?
+
+Tags allow you to group and selectively execute scenarios.
+
+Example:
+
+@Regression
+Scenario: Placing the Order
+
+You can tag scenarios based on their purpose:
+
+@Regression → Regression tests
+@Smoke → Smoke tests
+@Validation → Validation/error tests
+@ValidLogin → Valid login tests
+@InvalidLogin → Invalid login tests
+
+A scenario can have multiple tags:
+
+@Smoke @InvalidLogin
+Scenario: Login with invalid credentials
+2. Run a specific feature file
+
+If you want to execute only one feature:
+
+npx cucumber-js src/features/ErrorValidations.feature
+
+This runs only that feature file.
+
+To run all feature files:
+
+npx cucumber-js
+
+assuming your cucumber.js contains:
+
+paths: [
+    'src/features/**/*.feature'
+]
+3. Run scenarios using tags
+
+Suppose you have:
+
+@Regression
+Scenario: Placing the Order
+
+Run only Regression scenarios:
+
+npx cucumber-js --tags "@Regression"
+
+Cucumber searches all feature files and executes only scenarios having @Regression.
+
+For example:
+
+@Regression       → RUN
+@Validation       → SKIP
+@Smoke            → SKIP
+4. AND and OR with tags
+
+You can combine tags.
+
+AND
+npx cucumber-js --tags "@Smoke and @InvalidLogin"
+
+Both tags must be present:
+
+@Smoke @InvalidLogin
+Scenario: Login with invalid credentials
+OR
+npx cucumber-js --tags "@Smoke or @InvalidLogin"
+
+Either tag is sufficient.
+
+@Smoke                  → RUN
+@InvalidLogin           → RUN
+@Smoke @InvalidLogin    → RUN
+5. Tagged hooks
+
+Normally:
+
+Before(async function () {
+    // code
+});
+
+runs before every scenario.
+
+You can restrict a hook to scenarios with a particular tag:
+
+Before({ tags: '@Regression' }, async function () {
+    // code
+});
+
+Now this hook runs only for:
+
+@Regression
+Scenario: Placing the Order
+
+It will not run for:
+
+@Smoke
+Scenario: Login
+Important
+
+If your hook creates important objects such as:
+
+this.page
+this.poManager
+this.context
+
+and you restrict that hook to a tag that your scenario doesn't have, those objects won't be created.
+
+Your scenario may then fail with errors such as:
+
+this.page is undefined
+6. Multiple tags in hooks
+OR condition
+Before({ tags: '@foo or @bar' }, async function () {
+    // executes if scenario has either tag
+});
+
+The scenario can have either:
+
+@foo
+
+or:
+
+@bar
+AND condition
+Before({ tags: '@foo and @bar' }, async function () {
+    // executes only when both tags are present
+});
+
+The scenario must have:
+
+@foo @bar
+Scenario: Some scenario
+7. Main concept
+
+The overall idea is:
+
+Feature files
+     ↓
+Scenarios
+     ↓
+Tags
+     ↓
+Cucumber filters scenarios
+     ↓
+Only matching scenarios execute
+
+For example:
+
+@Smoke @ValidLogin
+Scenario: Login with valid credentials
+
+
+@Smoke @InvalidLogin
+Scenario: Login with invalid credentials
+
+
+@Regression
+Scenario: Placing the Order
+
+You can then selectively execute:
+
+# All Smoke tests
+npx cucumber-js --tags "@Smoke"
+
+
+# Only valid login
+npx cucumber-js --tags "@ValidLogin"
+
+
+# Only invalid login
+npx cucumber-js --tags "@InvalidLogin"
+
+
+# Smoke + invalid login
+npx cucumber-js --tags "@Smoke and @InvalidLogin"
+
+
+# Regression
+npx cucumber-js --tags "@Regression"
+Key takeaway
+
+Tags are mainly used to organize and filter test scenarios. Tagged hooks use the same concept 
+to control which scenarios a particular hook should run for.

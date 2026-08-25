@@ -1,0 +1,171 @@
+Cucumber Parallel Execution, Retries, Reports & NPM Commands
+1. Parallel Execution
+
+Cucumber can run scenarios in parallel, but according to the lecture, it cannot run multiple feature files in parallel.
+
+Use:
+
+npx cucumber-js src/features/Ecommerce.feature --parallel 2
+
+Here:
+
+--parallel 2
+
+means Cucumber can execute 2 scenarios at the same time.
+
+If you have 10 scenarios:
+
+--parallel 10
+
+can be used to run 10 scenarios concurrently.
+
+Important
+Feature File
+ ├── Scenario 1 ──┐
+ └── Scenario 2 ──┤──> Can run in parallel
+
+But the lecture describes running separate feature files in parallel as a Cucumber limitation.
+
+2. HTML Reports
+
+Cucumber can generate reports using:
+
+--format html:cucumber-report.html
+
+Example:
+
+npx cucumber-js src/features/Ecommerce.feature --format html:cucumber-report.html
+
+The report contains information such as:
+
+Passed scenarios
+Failed scenarios
+Passed/failed steps
+Error details
+Execution time
+Scenario information
+
+Cucumber also supports other formats such as:
+
+HTML
+JSON
+XML
+
+The lecture specifically demonstrates HTML reporting.
+
+3. Retry Failed Scenarios
+
+Cucumber provides:
+
+--retry 1
+
+This means:
+
+If a scenario fails, Cucumber will execute that failed scenario one more time.
+
+Example:
+
+npx cucumber-js --tags @Regression --retry 1
+
+Execution:
+
+First attempt
+     ↓
+   FAILED
+     ↓
+Retry once
+     ↓
+  PASSED → Final result = PASSED
+
+OR
+
+Retry
+  ↓
+FAILED → Final result = FAILED
+
+The retry is useful for potentially flaky tests, such as failures caused by temporary environment or timing issues.
+
+4. Combining Tags + Retry + HTML Report
+
+We can combine all three features:
+
+npx cucumber-js --tags @Regression --retry 1 --format html:cucumber-report.html
+
+This means:
+
+--tags @Regression
+        ↓
+Run only Regression scenarios
+
+--retry 1
+        ↓
+Retry failed scenarios once
+
+--format html:cucumber-report.html
+        ↓
+Generate HTML report
+
+So this becomes our Cucumber Regression command.
+
+5. Running Through NPM
+
+Instead of typing the complete command every time, we add it to package.json.
+
+Example:
+
+"scripts": {
+    "CucumberRegression": "npx cucumber-js --tags @Regression --retry 1 --format html:cucumber-report.html"
+}
+
+Then we simply execute:
+
+npm run CucumberRegression
+
+This is much easier than typing the complete Cucumber command every time.
+
+The lecture recommends adding the Cucumber command to the existing package.json scripts so it integrates with the rest of the Playwright framework.
+
+6. Our Framework Approach
+
+We now have an integrated framework supporting both:
+
+Playwright tests
+npm run regression
+Cucumber tests
+npm run CucumberRegression
+
+The Cucumber command:
+
+npm run CucumberRegression
+        ↓
+Cucumber
+        ↓
+@Regression scenarios
+        ↓
+Parallel execution (if configured)
+        ↓
+Retry failed scenarios
+        ↓
+Generate HTML report
+
+This allows us to keep our existing Playwright code while adding Cucumber as an additional layer for plain-English BDD scenarios.
+
+Quick Reference
+Feature	Command
+Run Cucumber	npx cucumber-js
+Run specific feature	npx cucumber-js src/features/Ecommerce.feature
+Run by tag	npx cucumber-js --tags @Regression
+Parallel scenarios	npx cucumber-js --parallel 2
+Retry failed scenario	npx cucumber-js --retry 1
+HTML report	--format html:cucumber-report.html
+Complete regression command	npx cucumber-js --tags @Regression --retry 1 --format html:cucumber-report.html
+Run through npm	npm run CucumberRegression
+Our final package.json script
+"CucumberRegression": "npx cucumber-js --tags @Regression --retry 1 --format html:cucumber-report.html"
+
+Then:
+
+npm run CucumberRegression
+
+In short: We use tags to select tests, --parallel to execute scenarios concurrently, 
+--retry to rerun failures, --format to generate reports, and an NPM script to make the complete execution easy to trigger.

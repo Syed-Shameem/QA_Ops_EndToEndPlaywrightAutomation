@@ -1,0 +1,60 @@
+2. PAGE OBJECT MODEL WITH PO MANAGER
+
+Purpose:
+Centralize creation of all Page Objects in one POManager.
+
+POManager creates and stores the Page Objects:
+
+export class POManager {
+    private readonly page: Page;
+    private readonly loginPage: LoginPage;
+    private readonly dashboardPage: DashboardPage;
+    private readonly cartPage: CartPage;
+    private readonly checkoutPage: CheckoutPage;
+    private readonly ordersPage: OrdersPage;
+    private readonly ordersHistoryPage: OrdersHistoryPage;
+
+    constructor(page: Page) {
+        this.page = page;
+        this.loginPage = new LoginPage(page);
+        this.dashboardPage = new DashboardPage(page);
+        this.cartPage = new CartPage(page);
+        this.checkoutPage = new CheckoutPage(page);
+        this.ordersPage = new OrdersPage(page);
+        this.ordersHistoryPage = new OrdersHistoryPage(page);
+    }
+
+    getLoginPage() { return this.loginPage; }
+    getDashboardPage() { return this.dashboardPage; }
+    getCartPage() { return this.cartPage; }
+    getCheckoutPage() { return this.checkoutPage; }
+    getOrdersPage() { return this.ordersPage; }
+    getOrdersHistoryPage() { return this.ordersHistoryPage; }
+}
+
+Test:
+test("End To End Automation", async ({ page }) => {
+    const poManager = new POManager(page);
+
+    const loginPage = poManager.getLoginPage();
+    const dashboardPage = poManager.getDashboardPage();
+    const cartPage = poManager.getCartPage();
+
+    await loginPage.goTo();
+    await loginPage.validLogin(email, password);
+    await dashboardPage.addProductToCart(productName);
+    await dashboardPage.goToCart();
+    await cartPage.verifyProduct();
+});
+
+Key point:
+The test still receives page, but POManager handles Page Object creation.
+
+Advantages:
+- Centralized Page Object creation.
+- Cleaner test than manually creating every Page Object.
+- Useful when there are many Page Objects.
+
+Disadvantage:
+- POManager can become large as the framework grows.
+- Tests still need to get Page Objects through POManager.

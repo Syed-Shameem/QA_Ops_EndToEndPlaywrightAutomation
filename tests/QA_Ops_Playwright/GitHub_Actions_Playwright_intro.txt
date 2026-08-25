@@ -1,0 +1,206 @@
+GitHub Actions + Playwright — Summary
+1. What is GitHub Actions?
+GitHub Actions is a CI/CD automation system.
+It automatically runs your pipeline when a specified repository event occurs.
+For Playwright, GitHub provides a sample YAML workflow.
+The sample should be understood and customized rather than blindly copied.
+2. GitHub Actions YAML file
+
+The workflow file is normally located at:
+
+.github/workflows/playwright.yml
+
+When creating a Playwright project, you may be asked whether you want to add a GitHub Actions workflow. If you don't select it, you can manually create:
+
+.github
+   └── workflows
+         └── playwright.yml
+
+3. on — When should the pipeline run?
+
+The on section defines the event that triggers the workflow.
+
+For example:
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+Meaning:
+
+push → run when code is pushed to main.
+pull_request → run when someone creates a PR targeting main.
+The event triggers the workflow and then the defined jobs execute.
+4. Jobs
+
+A job is a collection of steps that execute on the same runner.
+
+Example:
+
+jobs:
+  test:
+    ...
+
+The lecture's Playwright workflow contains one main job called test, with several steps.
+
+5. Steps
+
+Each job contains multiple steps.
+
+A step can be either:
+
+Action:
+
+uses: actions/checkout@v...
+
+or a shell command:
+
+run: npm install
+
+Think of:
+
+Job
+ ├── Step 1
+ ├── Step 2
+ ├── Step 3
+ ├── Step 4
+ └── ...
+
+6. Actions vs run
+
+uses → uses a predefined/reusable GitHub Action.
+
+Example:
+
+- uses: actions/checkout@v...
+
+This checks out your repository code.
+
+run → executes a shell command.
+
+Examples:
+
+- run: npm install
+- run: npx playwright install
+- run: npx playwright test
+
+7. Runner / Operating System
+
+GitHub Actions needs a machine on which to execute the workflow.
+
+The Playwright example uses:
+
+runs-on: ubuntu-latest
+
+The runner:
+
+Starts the Ubuntu environment.
+Checks out the code.
+Sets up Node.js.
+Installs npm dependencies.
+Installs Playwright browsers.
+Runs the tests.
+Uploads artifacts.
+
+8. Uploading artifacts
+
+After tests finish, the workflow can upload test results/artifacts back to GitHub.
+
+These can include test reports and related files.
+
+The lecture notes that uploaded artifacts are retained for a period of time.
+
+9. The important concept: understanding YAML
+
+The main goal isn't simply:
+
+Copy Playwright's YAML file and make CI/CD work.
+
+You should understand:
+
+on      → When should workflow trigger?
+jobs    → What work should be performed?
+steps   → What individual actions/commands should run?
+uses    → Use a reusable GitHub Action
+run     → Execute a shell command
+
+This allows you to modify the workflow when your company/project requires additional commands or steps.
+
+10. Basic Playwright GitHub Actions flow
+
+The overall workflow is:
+
+Developer pushes code
+        ↓
+GitHub event triggered
+        ↓
+GitHub Actions workflow starts
+        ↓
+Ubuntu runner created
+        ↓
+Checkout code
+        ↓
+Setup Node.js
+        ↓
+npm install
+        ↓
+Install Playwright browsers
+        ↓
+Run Playwright tests
+        ↓
+Upload artifacts
+
+11. Important part for your Azure Playwright setup
+
+The standard Playwright GitHub Actions workflow normally runs Playwright on the GitHub runner.
+
+But in your setup, you already have Azure Playwright Workspaces.
+
+So instead of:
+
+run: npx playwright test
+
+you need to use your Azure service configuration:
+
+playwright.service.config.ts
+
+The idea is:
+
+GitHub Actions
+      ↓
+GitHub Runner
+      ↓
+npx playwright test --config=playwright.service.config.ts
+      ↓
+Azure Playwright Workspaces
+      ↓
+Cloud browser execution
+      ↓
+Azure cloud reporting
+
+The lecture's next step is to modify the GitHub Actions YAML so that the Playwright command points to the Azure service configuration.
+
+Key takeaway
+
+GitHub Actions = CI/CD trigger and automation
+
+Azure Playwright Workspaces = cloud test execution, parallelism, and reporting
+
+So your final architecture will be:
+
+GitHub
+   ↓
+GitHub Actions
+   ↓
+Azure Playwright Service Config
+   ↓
+Azure Playwright Workspaces
+   ↓
+Cloud Browsers
+   ↓
+Parallel Playwright Tests
+   ↓
+Azure Test Report

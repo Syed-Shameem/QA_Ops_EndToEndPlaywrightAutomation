@@ -1,0 +1,373 @@
+Cucumber with TypeScript — Step Definitions & Execution Summary
+1. Main Concept
+
+When we create a Cucumber .feature file, the Given, When, and Then steps are only descriptions.
+
+Cucumber needs corresponding step definitions containing the actual TypeScript/Playwright code.
+
+The relationship is:
+
+Feature File
+     ↓
+Given / When / Then
+     ↓
+Step Definition
+     ↓
+TypeScript + Playwright Code
+     ↓
+Browser/Application
+2. Running a Feature File
+
+The basic command is:
+
+npx cucumber-js
+
+npx looks inside the project's node_modules/.bin directory and finds the Cucumber executable:
+
+node_modules/.bin/cucumber-js
+
+So:
+
+npx cucumber-js
+
+essentially means:
+
+Find cucumber-js in node_modules/.bin
+        ↓
+Execute cucumber-js
+        ↓
+Find feature files
+        ↓
+Execute scenarios
+
+You can also execute a specific feature:
+
+npx cucumber-js src/features/Ecommerce.feature
+3. What Happens When Steps Are Missing?
+
+Suppose your feature file contains:
+
+Given the user is logged into the Ecommerce application with "username" and "password"
+When the user adds "ZARA COAT 3" to the Cart
+Then "ZARA COAT 3" should be displayed in the Cart
+
+If Cucumber cannot find matching step definitions, it reports the steps as undefined.
+
+Cucumber also provides a step-definition skeleton in the terminal output.
+
+For example, it can generate something conceptually like:
+
+Given('the user is logged into the Ecommerce application with {string} and {string}', function (string, string) {
+  // Write code here that turns the phrase above into concrete actions
+});
+
+You can use this generated skeleton as the starting point for your step-definition file.
+
+Important
+
+Cucumber does not automatically implement your business logic.
+
+It only tells you:
+
+This step exists in the feature file,
+but I don't know what code should execute for it.
+
+You then implement the actual Playwright code.
+
+4. Step Definitions Folder
+
+A common TypeScript project structure is:
+
+EndToEndPlaywrightAutomation/
+│
+├── src/
+│   ├── features/
+│   │   └── Ecommerce.feature
+│   │
+│   ├── stepdefinitions/
+│   │   └── EcommerceSteps.ts
+│   │
+│   └── pages/
+│
+├── cucumber.js
+├── package.json
+└── tsconfig.json
+
+The folder name can be different. stepdefinitions, steps, or step-definitions are all possible.
+
+What matters is that cucumber.js points to the correct location.
+
+5. Importing Given, When and Then
+
+In TypeScript, import them from Cucumber:
+
+import { Given, When, Then } from '@cucumber/cucumber';
+
+These functions allow Cucumber to connect the Gherkin keywords to your TypeScript functions.
+
+6. Basic Step Definition
+
+Feature file:
+
+Given the user is logged into the Ecommerce application
+
+Step definition:
+
+Given('the user is logged into the Ecommerce application', async function () {
+    // Playwright code
+});
+
+The text in the step definition must match the Gherkin step.
+
+7. Dynamic Data Using {string}
+
+This was one of the important concepts we discussed.
+
+Feature file:
+
+Given the user is logged into the Ecommerce application with "username" and "password"
+
+Here:
+
+"username"
+"password"
+
+are dynamic values.
+
+The step definition uses:
+
+{string}
+
+So:
+
+Given(
+  'the user is logged into the Ecommerce application with {string} and {string}',
+  async function (username, password) {
+    // use username and password
+  }
+);
+
+The values are passed into the function arguments.
+
+For example:
+
+Given the user is logged into the Ecommerce application with "syed@gmail.com" and "Password123"
+
+Cucumber passes:
+
+username = "syed@gmail.com"
+password = "Password123"
+8. Why Use {string}?
+
+Without {string}, you would potentially need separate step definitions for different data.
+
+For example, this:
+
+Given the user is logged in with "user1@gmail.com" and "Password1"
+
+and:
+
+Given the user is logged in with "user2@gmail.com" and "Password2"
+
+can use the same step definition:
+
+Given(
+  'the user is logged in with {string} and {string}',
+  async function (username, password) {
+    // same login code
+  }
+);
+
+Only the data changes.
+
+This makes the step definition reusable.
+
+9. Product Name as Dynamic Data
+
+Feature:
+
+When the user adds "ZARA COAT 3" to the Cart
+
+Step definition:
+
+When(
+  'the user adds {string} to the Cart',
+  async function (productName) {
+    // Playwright code
+  }
+);
+
+Now you can use:
+
+When the user adds "ZARA COAT 3" to the Cart
+
+or:
+
+When the user adds "IPHONE 13" to the Cart
+
+without creating another step definition.
+
+10. Ecommerce Example
+
+The skeleton can look like:
+
+import { Given, When, Then } from '@cucumber/cucumber';
+
+
+Given(
+  'the user is logged into the Ecommerce application with {string} and {string}',
+  async function (username, password) {
+    // Login implementation
+  }
+);
+
+
+When(
+  'the user adds {string} to the Cart',
+  async function (productName) {
+    // Add product implementation
+  }
+);
+
+
+Then(
+  '{string} should be displayed in the Cart',
+  async function (productName) {
+    // Cart verification
+  }
+);
+
+
+When(
+  'the user enters valid payment details and places the Order',
+  async function () {
+    // Payment and order implementation
+  }
+);
+
+
+Then(
+  'the Order Confirmation message should be displayed',
+  async function () {
+    // Order confirmation validation
+  }
+);
+
+
+When(
+  'the user navigates to the Order History',
+  async function () {
+    // Navigate to order history
+  }
+);
+
+
+Then(
+  'the Order should be present in the Order History',
+  async function () {
+    // Verify order
+  }
+);
+
+At this stage, these are only step-definition skeletons.
+
+The actual Playwright implementation still needs to be added.
+
+11. Important Difference: Skeleton vs Implementation
+
+The skeleton:
+
+When(
+  'the user adds {string} to the Cart',
+  async function (productName) {
+  }
+);
+
+doesn't actually add anything to the cart.
+
+You still need to implement:
+
+await page.getByText(productName).click();
+
+or whatever locator/action is appropriate for the application.
+
+So the process is:
+
+Cucumber detects missing step
+        ↓
+Cucumber gives skeleton
+        ↓
+Copy skeleton
+        ↓
+Create TypeScript step-definition file
+        ↓
+Import Given / When / Then
+        ↓
+Add skeletons
+        ↓
+Write Playwright implementation
+        ↓
+Run feature again
+12. Complete Learning Flow
+
+The approach we learned is:
+
+Step 1 — Create Feature
+Ecommerce.feature
+Step 2 — Write Gherkin
+Given ...
+When ...
+Then ...
+Step 3 — Run Cucumber
+npx cucumber-js
+Step 4 — Cucumber finds undefined steps
+
+It reports that implementations are missing.
+
+Step 5 — Copy the generated skeleton
+
+Put it inside:
+
+src/stepdefinitions/EcommerceSteps.ts
+Step 6 — Import Cucumber functions
+import { Given, When, Then } from '@cucumber/cucumber';
+Step 7 — Implement the actual Playwright code
+Given(...);
+When(...);
+Then(...);
+Step 8 — Run again
+npx cucumber-js
+
+Now Cucumber executes:
+
+Feature
+ ↓
+Step Definition
+ ↓
+Playwright
+ ↓
+Browser
+13. Most Important Commands
+
+Run all Cucumber features:
+
+npx cucumber-js
+
+Run a specific feature:
+
+npx cucumber-js src/features/Ecommerce.feature
+
+Run a tagged scenario:
+
+npx cucumber-js --tags "@regression"
+
+Check Cucumber version:
+
+npx cucumber-js --version
+Key Takeaway
+
+The most important concept from this lecture is:
+
+Cucumber feature files describe WHAT should happen; TypeScript step definitions contain the code that actually makes it happen.
+
+And {string} makes values such as username, password, product name, etc. dynamic and reusable across multiple scenarios.

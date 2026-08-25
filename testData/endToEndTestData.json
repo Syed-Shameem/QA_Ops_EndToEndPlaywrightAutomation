@@ -1,0 +1,59 @@
+[
+  {
+    "testCase": "User1",
+
+    "url": "https://rahulshettyacademy.com/client/#/auth/login",
+
+    "login": {
+      "email": "syed989@gmail.com",
+      "password": "Syed@007009"
+    },
+
+    "dashboard": {
+      "productName": "ZARA COAT 3"
+    },
+
+    "checkout": {
+      "cardNumber": "9098764532190978",
+      "expiryMonth": "10",
+      "expiryYear": "26",
+      "cvv": "950",
+      "cardHolder": "Syed",
+      "searchCountry": "ind",
+      "country": "India"
+    },
+
+    "confirmation": {
+      "thankYouMessage": " Thankyou for the order. "
+    }
+  },
+
+  {
+    "testCase": "User2",
+
+    "url": "https://rahulshettyacademy.com/client/#/auth/login",
+
+    "login": {
+      "email": "dean28@gmail.com",
+      "password": "Dean@891"
+    },
+
+    "dashboard": {
+      "productName": "ADIDAS ORIGINAL"
+    },
+
+    "checkout": {
+      "cardNumber": "1111222233334444",
+      "expiryMonth": "11",
+      "expiryYear": "27",
+      "cvv": "123",
+      "cardHolder": "Dean",
+      "searchCountry": "egy",
+      "country": "Egypt"
+    },
+
+    "confirmation": {
+      "thankYouMessage": " Thankyou for the order. "
+    }
+  }
+]

@@ -1,0 +1,214 @@
+Here’s a concise summary of what we learned about Cucumber with Playwright + TypeScript, including installation and setup commands.
+
+1. What is Cucumber?
+Cucumber is a BDD (Behavior Driven Development) framework.
+It allows test scenarios to be written in Gherkin, which is readable by both technical and non-technical people.
+The main keywords are:
+Feature → Overall functionality
+Scenario → Individual test case
+Given → Precondition/setup
+When → Action
+Then → Expected result
+And → Additional step
+But → Contrasting/negative condition
+Example
+Feature: Ecommerce validations
+
+
+  @regression
+  Scenario: Placing the Order
+
+
+    Given the user is logged into the Ecommerce application with "username" and "password"
+    When the user adds "ZARA COAT 3" to the Cart
+    Then "ZARA COAT 3" should be displayed in the Cart
+    When the user enters valid payment details and places the Order
+    Then the Order Confirmation message should be displayed
+    When the user navigates to the Order History
+    Then the Order should be present in the Order History
+2. Important Gherkin Syntax
+Correct
+Feature: Ecommerce validations
+Scenario: Placing the Order
+
+
+Given the user is logged into the application
+When the user adds the product to the Cart
+Then the product should be displayed
+Incorrect
+Given: the user is logged into the application
+When: the user adds the product to the Cart
+Then: the product should be displayed
+
+Only Feature and Scenario use :.
+
+Given, When, Then, And, and But do not use a colon.
+
+3. Using Parameters
+
+We discussed that credentials can be passed from the feature file:
+
+Given the user is logged into the Ecommerce application with "username" and "password"
+
+The corresponding step definition can use {string}:
+
+Given(
+  'the user is logged into the Ecommerce application with {string} and {string}',
+  async ({ page }, username, password) => {
+    // login implementation
+  }
+);
+
+The two {string} values receive:
+
+username
+password
+
+You don't need to use I.
+
+This is perfectly valid:
+
+Given the user is logged into the application
+
+and commonly used in Cucumber feature files.
+
+4. Cucumber + Playwright Architecture
+
+The basic flow is:
+
+Feature File
+     ↓
+Given / When / Then
+     ↓
+Step Definitions
+     ↓
+Playwright Code
+     ↓
+Browser
+Feature file
+
+Contains business-readable scenarios.
+
+Step definitions
+
+Connect Gherkin steps to TypeScript code.
+
+Page Objects
+
+Contain reusable locators and page-specific actions.
+
+A good structure is:
+
+Playwright_Cucumber/
+│
+├── features/
+│   └── ecommerce.feature
+│
+├── steps/
+│   └── ecommerce.steps.ts
+│
+├── pages/
+│   └── LoginPage.ts
+│
+├── cucumber.js
+├── playwright.config.ts
+├── tsconfig.json
+└── package.json
+5. Installation — Fresh Project
+
+Create a new folder:
+
+mkdir Playwright_Cucumber
+cd Playwright_Cucumber
+
+Initialize npm:
+
+npm init -y
+
+Install Playwright:
+
+npm install -D @playwright/test
+
+Install Cucumber:
+
+npm install -D @cucumber/cucumber
+
+Install TypeScript and Node types:
+
+npm install -D typescript @types/node
+
+Install ts-node so Cucumber can execute TypeScript step definitions:
+
+npm install -D ts-node
+
+Install Playwright browsers:
+
+npx playwright install
+
+Or Chromium only:
+
+npx playwright install chromium
+6. Check Installation
+
+Check Node:
+
+node -v
+
+Check npm:
+
+npm -v
+
+Check TypeScript:
+
+npx tsc --version
+
+Check Playwright:
+
+npx playwright --version
+
+Check Cucumber:
+
+npx cucumber-js --version
+7. tsconfig.json
+
+A basic configuration can be:
+
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "esModuleInterop": true,
+    "strict": true,
+    "types": ["node"]
+  }
+}
+
+We also discussed the ESM/CommonJS issue you encountered previously. The important thing is to keep your tsconfig.json, package.json, and import/export style consistent.
+
+8. cucumber.js
+
+A basic Cucumber configuration:
+
+module.exports = {
+  default: {
+    paths: ['features/**/*.feature'],
+    require: ['steps/**/*.ts'],
+    requireModule: ['ts-node/register']
+  }
+};
+
+This tells Cucumber:
+
+Look for .feature files inside features
+Look for step definitions inside steps
+Use ts-node to execute TypeScript
+9. Running Cucumber
+
+Run all feature files:
+
+npx cucumber-js
+
+Run a specific feature:
+
+npx cucumber-js features/ecommerce.feature
