@@ -2,7 +2,7 @@ import { test as base } from "@playwright/test";
 import { LoginPage } from "../pageObjects/LoginPage"; 
 import { DashboardPage } from "../pageObjects/DashboardPage"; 
 import { CartPage } from "../pageObjects/CartPage"; 
-import { CheckoutPage } from "../pageObjects/checkoutPage";
+import { CheckoutPage } from "../pageObjects/CheckoutPage";
 import { ConfirmationPage } from "../pageObjects/ConfirmationPage";
 import { OrdersHistoryPage } from "../pageObjects/OrdersHistoryPage";
 

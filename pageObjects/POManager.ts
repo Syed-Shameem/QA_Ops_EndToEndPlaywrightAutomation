@@ -2,7 +2,7 @@ import { Page } from "@playwright/test";
 import { LoginPage } from "./LoginPage";
 import { DashboardPage } from "./DashboardPage";
 import { CartPage } from "./CartPage";
-import { CheckoutPage } from "./checkoutPage";
+import { CheckoutPage } from "./CheckoutPage";
 import { ConfirmationPage } from "./ConfirmationPage";
 import { OrdersHistoryPage } from "./OrdersHistoryPage";
 
