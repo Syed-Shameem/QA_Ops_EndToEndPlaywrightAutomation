@@ -1,3 +1,4 @@
+//End to End Playwright Automation project based on POManager
 import {test,expect} from '@playwright/test';
 import { POManager } from '../../pageObjects/POManager';
 import testData from "../../testData/endToEndTestData.json";
